@@ -28,6 +28,17 @@ func TestCalculate(t *testing.T) {
 		{name: "every started day counts", reportDay: 2, interest: 300 * cents, outstanding: 10300 * cents},
 		{name: "minimum period is charged on an early report", minimumPeriod: 10, reportDay: 0, interest: 1000 * cents, outstanding: 11000 * cents},
 		{
+			name: "the minimum period is charged once, not after every payment", minimumPeriod: 10, reportDay: 3,
+			payments: []Payment{NewPayment(daysLater(0), 1000), NewPayment(daysLater(2), 1000)},
+			interest: 1000 * cents, outstanding: 9000 * cents,
+		},
+		{
+			name: "days after the minimum period are charged", minimumPeriod: 10, reportDay: 11,
+			payments: []Payment{NewPayment(daysLater(0), 1000)},
+			// 10 days of 1% on 100.00, then 2 days of 1% on 100.00.
+			interest: 1200 * cents, outstanding: 10200 * cents,
+		},
+		{
 			name: "a payment lowers the base of later interest", reportDay: 3,
 			payments: []Payment{NewPayment(daysLater(1), 5200)},
 			// 2 days of 1% on 100.00, then 2 days of 1% on 50.00.
@@ -46,7 +57,7 @@ func TestCalculate(t *testing.T) {
 		{
 			name: "a payment recorded out of order does not reverse interest", reportDay: 1,
 			payments: []Payment{NewPayment(daysLater(1), 100), NewPayment(daysLater(0), 100)},
-			interest: 300 * cents, outstanding: 10100 * cents,
+			interest: 200 * cents, outstanding: 10000 * cents,
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
