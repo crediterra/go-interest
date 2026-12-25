@@ -1,8 +1,8 @@
 package interest
 
 import (
-	"testing"
 	"github.com/strongo/decimal"
+	"testing"
 	"time"
 )
 
@@ -18,9 +18,9 @@ func TestSimplePercentCalculator_Calculate(t *testing.T) {
 	var deal Deal
 
 	for i, testCase := range []struct {
-		name                string
-		dealTime            time.Time
-		reportTime          time.Time
+		name       string
+		dealTime   time.Time
+		reportTime time.Time
 		RatePeriodInDays
 		lentAmount          decimal.Decimal64p2
 		ratePercent         decimal.Decimal64p2
@@ -32,9 +32,9 @@ func TestSimplePercentCalculator_Calculate(t *testing.T) {
 			name:                "same day report, no minimum or grace period and no payments",
 			dealTime:            time.Date(2010, 1, 1, 1, 1, 1, 0, time.UTC),
 			reportTime:          time.Date(2010, 1, 1, 2, 1, 1, 0, time.UTC),
-			lentAmount:          decimal.FromInt(200),
+			lentAmount:          decimal.NewDecimal64p2FromInt(200),
 			RatePeriodInDays:    RatePeriodDaily,
-			ratePercent:         decimal.FromInt(3),
+			ratePercent:         decimal.NewDecimal64p2FromInt(3),
 			expectedInterest:    decimal.NewDecimal64p2FromFloat64(6),
 			expectedOutstanding: decimal.NewDecimal64p2FromFloat64(206),
 		},
@@ -42,9 +42,9 @@ func TestSimplePercentCalculator_Calculate(t *testing.T) {
 			name:             "same day report, no minimum or grace period and full payments",
 			dealTime:         time.Date(2010, 1, 1, 1, 1, 1, 0, time.UTC),
 			reportTime:       time.Date(2010, 1, 1, 2, 1, 1, 0, time.UTC),
-			lentAmount:       decimal.FromInt(200),
+			lentAmount:       decimal.NewDecimal64p2FromInt(200),
 			RatePeriodInDays: RatePeriodDaily,
-			ratePercent:      decimal.FromInt(3),
+			ratePercent:      decimal.NewDecimal64p2FromInt(3),
 			payments: []Payment{
 				NewPayment(time.Date(2010, 1, 1, 1, 2, 1, 0, time.UTC), decimal.NewDecimal64p2FromFloat64(206.00)),
 			},

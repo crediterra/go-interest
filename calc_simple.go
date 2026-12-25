@@ -1,9 +1,9 @@
 package interest
 
 import (
+	"fmt"
 	"github.com/strongo/decimal"
 	"time"
-	"fmt"
 )
 
 type SimplePercentCalculator struct {
@@ -28,11 +28,14 @@ func (SimplePercentCalculator) Calculate(reportTime time.Time, deal Deal, paymen
 	firstPeriod := true
 	outstanding = deal.LentAmount()
 
-	interestRatePerDay := deal.RatePercent().AsFloat64() / float64(deal.RatePeriod() * 100)
+	interestRatePerDay := deal.RatePercent().AsFloat64() / float64(deal.RatePeriod()*100)
 
-	calculatePeriod := func(starts, ends time.Time) () {
+	calculatePeriod := func(starts, ends time.Time) {
 		if outstanding <= 0 {
 			return // TODO: Raise panic if < 0?
+		}
+		if ends.Before(starts) {
+			return // Payments out of order must not produce negative interest.
 		}
 		var interestForPeriod decimal.Decimal64p2
 		ageInDays := AgeInDays(starts, ends)
@@ -57,6 +60,9 @@ func (SimplePercentCalculator) Calculate(reportTime time.Time, deal Deal, paymen
 		if paymentTime.IsZero() {
 			err = fmt.Errorf("payment #%v has zero time", i)
 			return
+		}
+		if paymentTime.After(reportTime) {
+			continue // Not paid yet at the time of the report.
 		}
 		calculatePeriod(periodStarts, paymentTime)
 		outstanding -= payment.Amount()
