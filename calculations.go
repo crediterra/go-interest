@@ -1,9 +1,9 @@
 package interest
 
 import (
+	"fmt"
 	"github.com/strongo/decimal"
 	"time"
-	"fmt"
 )
 
 var calculators = map[Formula]Calculator{
