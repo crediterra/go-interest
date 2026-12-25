@@ -1,9 +1,9 @@
 package interest
 
 import (
+	"fmt"
 	"github.com/strongo/decimal"
 	"time"
-	"fmt"
 )
 
 type SimplePercentCalculator struct {
@@ -25,43 +25,36 @@ func (SimplePercentCalculator) Calculate(reportTime time.Time, deal Deal, paymen
 		panic("report time should be after deal time")
 	}
 
-	firstPeriod := true
 	outstanding = deal.LentAmount()
 
-	interestRatePerDay := deal.RatePercent().AsFloat64() / float64(deal.RatePeriod() * 100)
+	interestRatePerDay := deal.RatePercent().AsFloat64() / float64(deal.RatePeriod()*100)
 
-	calculatePeriod := func(starts, ends time.Time) () {
-		if outstanding <= 0 {
-			return // TODO: Raise panic if < 0?
+	// Every day of the deal is charged once, and the minimum period is a minimum
+	// for the whole deal rather than for the time between two payments.
+	chargedDays := 0
+	chargeUntil := func(t time.Time) {
+		days := max(AgeInDays(deal.Time(), t), deal.MinimumPeriod())
+		if outstanding <= 0 || days <= chargedDays {
+			return
 		}
-		var interestForPeriod decimal.Decimal64p2
-		ageInDays := AgeInDays(starts, ends)
-		if ageInDays < deal.MinimumPeriod() {
-			ageInDays = deal.MinimumPeriod()
-		}
-
-		if firstPeriod {
-			firstPeriod = false
-		} else {
-			ageInDays -= 1
-		}
-		interestForPeriod = decimal.NewDecimal64p2FromFloat64(outstanding.AsFloat64() * interestRatePerDay * float64(ageInDays))
-		outstanding += interestForPeriod
-		interest += interestForPeriod
-		return
+		charge := decimal.NewDecimal64p2FromFloat64(outstanding.AsFloat64() * interestRatePerDay * float64(days-chargedDays))
+		chargedDays = days
+		outstanding += charge
+		interest += charge
 	}
 
-	periodStarts := deal.Time()
 	for i, payment := range payments {
 		paymentTime := payment.Time()
 		if paymentTime.IsZero() {
 			err = fmt.Errorf("payment #%v has zero time", i)
 			return
 		}
-		calculatePeriod(periodStarts, paymentTime)
+		if paymentTime.After(reportTime) {
+			continue // Not paid yet at the time of the report.
+		}
+		chargeUntil(paymentTime)
 		outstanding -= payment.Amount()
-		periodStarts = paymentTime
 	}
-	calculatePeriod(periodStarts, reportTime)
+	chargeUntil(reportTime)
 	return
 }
